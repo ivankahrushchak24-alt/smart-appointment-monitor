@@ -1,49 +1,130 @@
 # Smart Appointment Monitor
 
-An open-source Python starter for monitoring appointment availability from authorized public APIs, detecting newly available slots, and sending optional Telegram notifications.
+A small Python project that checks an **authorized appointment-availability JSON endpoint**, detects newly available slots, and can send Telegram notifications.
 
-**Status:** early development. This project does not book appointments automatically.
+> **Project status:** learning / early development. The project currently provides a generic JSON API client; it is not connected to a particular clinic or booking provider and does not book appointments.
 
-## Responsible use
-Use only official APIs or endpoints you are authorized to access. Respect service terms, rate limits, privacy, and access controls. Do not bypass logins, CAPTCHAs, queues, or anti-bot protections. Never commit credentials or personal appointment data.
+## What it does
+
+- Fetches a JSON response from a configured HTTP(S) endpoint.
+- Validates and normalizes appointment slots.
+- Detects newly available slots without repeatedly alerting for the same slot.
+- Stores seen slot IDs locally.
+- Optionally sends Telegram notifications.
+- Runs automated tests and lint checks in GitHub Actions for Python 3.10, 3.11, and 3.12.
+
+## Example API response
+
+The endpoint must return JSON in this format:
+
+```json
+{
+  "slots": [
+    {
+      "id": "slot-2027-01-15-0930",
+      "date": "2027-01-15",
+      "time": "09:30",
+      "available": true
+    },
+    {
+      "id": "slot-2027-01-15-1000",
+      "date": "2027-01-15",
+      "time": "10:00",
+      "available": false
+    }
+  ]
+}
+```
+
+A reusable sample is available in [docs/sample-response.json](docs/sample-response.json).
 
 ## Quick start
-Requires Python 3.10+.
+
+Requires Python 3.10 or newer.
 
 ```bash
 git clone https://github.com/ivankahrushchak24-alt/smart-appointment-monitor.git
 cd smart-appointment-monitor
 python -m venv .venv
-# Windows: .venv\Scripts\activate
-# macOS/Linux: source .venv/bin/activate
+```
+
+Activate the virtual environment:
+
+```bash
+# Windows PowerShell
+.venv\\Scripts\\Activate.ps1
+
+# macOS / Linux
+source .venv/bin/activate
+```
+
+Install the project and development tools:
+
+```bash
+python -m pip install --upgrade pip
 pip install -e ".[dev]"
 ```
 
-Set `APPOINTMENT_API_URL` to an authorized JSON endpoint, then run `python -m appointment_monitor`.
-
-Expected JSON: `{"slots":[{"id":"slot-1","date":"2027-01-15","time":"09:30","available":true}]}`
-
-Optional Telegram settings: `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`. Keep real values private.
-
 ## Configuration
-- `APPOINTMENT_API_URL`: required authorized HTTP(S) JSON endpoint.
-- `POLL_INTERVAL_SECONDS`: polling interval (default 300; minimum 60).
-- `STATE_FILE`: local state path (default `data/seen_slots.json`).
-- `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`: optional notifications.
 
-## Tests
-Run `pytest`. CI runs tests and Ruff linting on Python 3.10–3.12.
+Copy `.env.example` to `.env` and set the values in your local environment. The application currently reads environment variables directly; it does not automatically load a `.env` file, so export the variables or use your preferred environment manager.
+
+| Variable | Required | Default | Description |
+|---|---:|---|---|
+| `APPOINTMENT_API_URL` | Yes | — | Authorized HTTP(S) endpoint returning the JSON format above |
+| `POLL_INTERVAL_SECONDS` | No | `300` | Polling interval; values below 60 are raised to 60 |
+| `STATE_FILE` | No | `data/seen_slots.json` | Local file storing IDs of slots already reported |
+| `TELEGRAM_BOT_TOKEN` | No | — | Telegram bot token |
+| `TELEGRAM_CHAT_ID` | No | — | Destination chat ID |
+
+Telegram notifications are enabled only when both Telegram variables are provided.
+
+## Run
+
+After setting the environment variables:
+
+```bash
+python -m appointment_monitor
+```
+
+The monitor continues polling until stopped with `Ctrl+C`. It reports errors to the console and continues with the next polling cycle.
+
+## Run tests and lint
+
+```bash
+pytest
+ruff check .
+```
+
+GitHub Actions runs the test suite and Ruff on Python 3.10–3.12 for pushes and pull requests to `main`.
+
+## Responsible use and privacy
+
+Use only official APIs or endpoints you are authorized to access. Follow the provider's terms, rate limits, and privacy requirements. Do not bypass authentication, CAPTCHAs, queues, or anti-bot protections. Do not use this project to collect or expose other people's personal information. Never commit API keys, bot tokens, chat IDs, or private appointment data.
+
+## Current limitations
+
+- No provider-specific adapter is included yet.
+- The endpoint response must match the JSON schema shown above.
+- State is stored locally in a JSON file.
+- The project sends alerts only; it does not reserve, cancel, or modify appointments.
+- A real service integration must be tested against that provider's documented and permitted API.
 
 ## Roadmap
-- [x] JSON endpoint client and slot normalization
-- [x] New-slot detection and local state
-- [x] Optional Telegram notifications
-- [x] Unit tests and GitHub Actions CI
-- [ ] More documented authorized API adapters
-- [ ] Structured logging and retry/backoff
+
+- [x] Generic JSON endpoint client
+- [x] Slot validation and newly-available detection
+- [x] Local state persistence
+- [x] Optional Telegram alerts
+- [x] Unit tests and CI workflow
+- [ ] Provider-specific adapters for documented APIs
+- [ ] Retry and backoff policy for transient network errors
+- [ ] More integration tests and usage examples
 
 ## Contributing
-See [CONTRIBUTING.md](CONTRIBUTING.md). Issues and pull requests are welcome; include tests for behavior changes.
+
+Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md), open an issue for substantial changes, and include tests when changing behavior.
 
 ## License
+
 MIT. See [LICENSE](LICENSE).
