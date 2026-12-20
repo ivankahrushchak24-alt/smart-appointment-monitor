@@ -18,13 +18,13 @@ class AppointmentSlot:
     available: bool
 
     @classmethod
-    def from_dict(cls, payload: dict[str, Any]) -> "AppointmentSlot":
+    def from_dict(cls, payload: dict[str, Any]) -> AppointmentSlot:
         required = ("id", "date", "time", "available")
         missing = [key for key in required if key not in payload]
         if missing:
             raise ValueError(f"Missing required slot fields: {', '.join(missing)}")
         if not isinstance(payload["available"], bool):
-            raise ValueError("'available' must be a boolean")
+            raise TypeError("'available' must be a boolean")
         return cls(
             id=str(payload["id"]),
             date=str(payload["date"]),
@@ -37,7 +37,9 @@ def parse_slots(payload: dict[str, Any]) -> list[AppointmentSlot]:
     """Parse the documented API response format."""
     raw_slots = payload.get("slots")
     if not isinstance(raw_slots, list):
-        raise ValueError("API response must contain a 'slots' list")
+        raise TypeError("API response must contain a 'slots' list")
+    if not all(isinstance(item, dict) for item in raw_slots):
+        raise TypeError("Each slot must be a JSON object")
     return [AppointmentSlot.from_dict(item) for item in raw_slots]
 
 
