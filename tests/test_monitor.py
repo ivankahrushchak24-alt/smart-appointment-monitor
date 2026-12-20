@@ -24,7 +24,7 @@ def test_parse_slots_rejects_missing_fields():
 
 
 def test_parse_slots_requires_list():
-    with pytest.raises(ValueError, match="slots"):
+    with pytest.raises(TypeError, match="slots"):
         parse_slots({"slots": "not-a-list"})
 
 
