@@ -19,5 +19,5 @@ class AppointmentAPIClient:
         response.raise_for_status()
         payload = response.json()
         if not isinstance(payload, dict):
-            raise ValueError("API response must be a JSON object")
+            raise TypeError("API response must be a JSON object")
         return parse_slots(payload)
